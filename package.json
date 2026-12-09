@@ -1,0 +1,14 @@
+{
+  "name": "darvasboxgpt",
+  "version": "1.0.0",
+  "description": "Darvas Box scanner and trade-reference dashboard for NIFTY 500 (technical only, daily timeframe)",
+  "main": "lib/box-detector.js",
+  "scripts": {
+    "test": "node test/edge-cases.test.js",
+    "scan": "node scan.js --index=500",
+    "scan:limited": "node scan.js --index=500 --limit=50",
+    "build": "node build.js",
+    "refresh": "node scan.js --index=500 && node build.js"
+  },
+  "license": "ISC"
+}

@@ -1,0 +1,58 @@
+name: Daily Darvas Box scan + Pages deploy
+
+on:
+  # 11:30 UTC = 17:00 IST (after the NSE close and daily-candle settlement).
+  # Adjust the hour if Yahoo settles later for your data source.
+  schedule:
+    - cron: '30 11 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: darvas-daily
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Scan NIFTY 500 and build dashboard
+        run: node scan.js --index=500
+
+      - name: Prepare Pages artifact
+        run: |
+          mkdir -p public
+          cp index.html public/index.html
+          touch public/.nojekyll
+
+      - name: Commit scan data and persistent state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add darvas.json state.json index.html
+          if git diff --cached --quiet; then
+            echo "No data changes today"
+          else
+            git commit -m "Daily Darvas scan $(date -u +%Y-%m-%d)"
+            git push
+          fi
+
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./public
+          publish_branch: gh-pages
+          keep_files: false
+          commit_message: "Dashboard update (run ${{ github.run_number }})"
